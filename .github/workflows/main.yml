@@ -107,16 +107,6 @@ jobs:
           </vector>
           EOF
           fi
-            cat << 'EOF' > app/src/main/res/drawable/logo_mtsn.xml
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="108dp" android:height="108dp"
-              android:viewportWidth="100" android:viewportHeight="100">
-              <path android:fillColor="#065F46" android:pathData="M50,4 L86,20 L96,56 L76,88 L24,88 L4,56 L14,20 Z"/>
-              <path android:fillColor="#FFFFFF" android:pathData="M28,58 Q50,48 72,58 L72,68 Q50,58 28,68 Z"/>
-              <path android:fillColor="#FBBF24" android:pathData="M50,22 L53,31 L62,31 L55,37 L57,46 L50,40 L43,46 L45,37 L38,31 L47,31 Z"/>
-          </vector>
-          EOF
-          fi
 
           cat << 'EOF' > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
