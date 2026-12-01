@@ -19,13 +19,12 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: 3. Siapkan Android SDK & Gradle
+      - name: 3. Siapkan Android SDK & Terima Lisensi
         uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+      - name: Terima Lisensi Android SDK
+        run: yes | sdkmanager --licenses || true
 
-      - name: 4. Bangun Otomatis Struktur Proyek & Kode Kotlin MTsN 1 Tanjabtim
+      - name: 4. Bangun Proyek & Kode Kotlin MTsN 1 Tanjabtim
         run: |
           mkdir -p app/src/main/java/sch/id/mtsn1tanjabtim/exambrowser
           mkdir -p app/src/main/res/drawable
@@ -510,8 +509,11 @@ jobs:
           }
           EOF
 
-      - name: 5. Compile Proyek Menjadi File APK
-        run: gradle assembleDebug
+      - name: 5. Buat Gradle Wrapper & Compile Menjadi File APK
+        run: |
+          gradle wrapper --gradle-version 8.9
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: 6. Unggah Hasil app-debug.apk Siap Unduh
         uses: actions/upload-artifact@v4
