@@ -1,0 +1,520 @@
+name: Build APK ExamBrowser MTsN 1 Tanjabtim
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout Repositori
+        uses: actions/checkout@v4
+
+      - name: 2. Siapkan Java JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: 3. Siapkan Android SDK & Gradle
+        uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: 4. Bangun Otomatis Struktur Proyek & Kode Kotlin MTsN 1 Tanjabtim
+        run: |
+          mkdir -p app/src/main/java/sch/id/mtsn1tanjabtim/exambrowser
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/values
+
+          cat << 'EOF' > settings.gradle.kts
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "ExamBrowserMTsN1"
+          include(":app")
+          EOF
+
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.7.2" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+          }
+          EOF
+
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          android.nonTransitiveRClass=true
+          EOF
+
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "sch.id.mtsn1tanjabtim.exambrowser"
+              compileSdk = 35
+              defaultConfig {
+                  applicationId = "sch.id.mtsn1tanjabtim.exambrowser"
+                  minSdk = 24
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          dependencies {
+              implementation("androidx.core:core-ktx:1.15.0")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("com.google.android.material:material:1.12.0")
+              implementation("androidx.activity:activity-ktx:1.9.3")
+              implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+          }
+          EOF
+
+          if [ -f "logo_mtsn.png" ]; then
+            cp logo_mtsn.png app/src/main/res/drawable/logo_mtsn.png
+          else
+            cat << 'EOF' > app/src/main/res/drawable/logo_mtsn.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="100" android:viewportHeight="100">
+              <path android:fillColor="#065F46" android:pathData="M50,4 L86,20 L96,56 L76,88 L24,88 L4,56 L14,20 Z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M28,58 Q50,48 72,58 L72,68 Q50,58 28,68 Z"/>
+              <path android:fillColor="#FBBF24" android:pathData="M50,22 L53,31 L62,31 L55,37 L57,46 L50,40 L43,46 L45,37 L38,31 L47,31 Z"/>
+          </vector>
+          EOF
+          fi
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-feature android:name="android.hardware.camera" android:required="false" />
+              <application
+                  android:allowBackup="false"
+                  android:icon="@drawable/logo_mtsn"
+                  android:label="ExamBrowser MTsN 1 Tanjabtim"
+                  android:supportsRtl="true"
+                  android:usesCleartextTraffic="true"
+                  android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+                  <meta-data
+                      android:name="com.google.mlkit.vision.DEPENDENCIES"
+                      android:value="barcode_ui" />
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait"
+                      android:resizeableActivity="false"
+                      android:lockTaskMode="if_whitelisted"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/sch/id/mtsn1tanjabtim/exambrowser/MainActivity.kt
+          package sch.id.mtsn1tanjabtim.exambrowser
+
+          import android.annotation.SuppressLint
+          import android.app.ActivityManager
+          import android.content.Context
+          import android.graphics.Color
+          import android.graphics.Typeface
+          import android.graphics.drawable.GradientDrawable
+          import android.net.ConnectivityManager
+          import android.net.NetworkCapabilities
+          import android.os.Build
+          import android.os.Bundle
+          import android.text.InputType
+          import android.view.Gravity
+          import android.view.View
+          import android.view.WindowManager
+          import android.webkit.WebResourceRequest
+          import android.webkit.WebSettings
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.ImageView
+          import android.widget.LinearLayout
+          import android.widget.ScrollView
+          import android.widget.TextView
+          import android.widget.Toast
+          import androidx.activity.OnBackPressedCallback
+          import androidx.appcompat.app.AlertDialog
+          import androidx.appcompat.app.AppCompatActivity
+          import com.google.mlkit.vision.barcode.common.Barcode
+          import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+          import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+
+          class MainActivity : AppCompatActivity() {
+              private lateinit var homePortalLayout: ScrollView
+              private lateinit var examRoomLayout: LinearLayout
+              private lateinit var etServerUrl: EditText
+              private lateinit var tvSecurityStatus: TextView
+              private lateinit var webView: WebView
+
+              private val DEFAULT_LOCAL_URL = "http://192.168.1.100/zyacbt"
+              private val DEFAULT_ONLINE_URL = "https://cbt.mtsn1tanjabtim.sch.id"
+              private val EXIT_PIN = "123456"
+
+              @SuppressLint("SetJavaScriptEnabled")
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+                  window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+                  val rootContainer = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setBackgroundColor(Color.parseColor("#F1F5F9"))
+                  }
+                  homePortalLayout = buildHomePortalView()
+                  examRoomLayout = buildExamRoomView().apply { visibility = View.GONE }
+                  rootContainer.addView(homePortalLayout)
+                  rootContainer.addView(examRoomLayout)
+                  setContentView(rootContainer)
+
+                  onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+                      override fun handleOnBackPressed() {
+                          if (examRoomLayout.visibility == View.VISIBLE) {
+                              if (webView.canGoBack()) webView.goBack()
+                              else Toast.makeText(this@MainActivity, "Layar terkunci! Gunakan tombol KELUAR dengan PIN Pengawas.", Toast.LENGTH_SHORT).show()
+                          } else {
+                              finish()
+                          }
+                      }
+                  })
+              }
+
+              override fun onResume() {
+                  super.onResume()
+                  updateDeviceSecurityStatus()
+                  if (examRoomLayout.visibility == View.VISIBLE) startLockMode()
+              }
+
+              private fun buildHomePortalView(): ScrollView {
+                  val scrollView = ScrollView(this).apply {
+                      layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT)
+                  }
+                  val container = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(40, 48, 40, 48)
+                  }
+                  val headerCard = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      gravity = Gravity.CENTER_HORIZONTAL
+                      background = createRoundedBg("#065F46", 32f)
+                      setPadding(40, 44, 40, 44)
+                  }
+                  val ivLogo = ImageView(this).apply {
+                      setImageResource(R.drawable.logo_mtsn)
+                      scaleType = ImageView.ScaleType.FIT_CENTER
+                      background = createRoundedBg("#FFFFFF", 24f, "#F59E0B")
+                      setPadding(16, 16, 16, 16)
+                      layoutParams = LinearLayout.LayoutParams(160, 160).apply { bottomMargin = 20 }
+                  }
+                  val tvTitle = TextView(this).apply {
+                      text = "EXAMBROWSER MTsN 1 TANJUNG JABUNG TIMUR"
+                      textSize = 16f
+                      gravity = Gravity.CENTER
+                      setTextColor(Color.WHITE)
+                      setTypeface(null, Typeface.BOLD)
+                  }
+                  val tvSubtitle = TextView(this).apply {
+                      text = "Sistem Ujian Berbasis Komputer (CBT)"
+                      textSize = 12f
+                      gravity = Gravity.CENTER
+                      setTextColor(Color.parseColor("#A7F3D0"))
+                      setPadding(0, 6, 0, 0)
+                  }
+                  headerCard.addView(ivLogo)
+                  headerCard.addView(tvTitle)
+                  headerCard.addView(tvSubtitle)
+                  container.addView(headerCard)
+
+                  val statusCard = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      background = createRoundedBg("#FFFFFF", 28f)
+                      setPadding(36, 28, 36, 28)
+                      layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = 28 }
+                  }
+                  val tvStatusHeader = TextView(this).apply {
+                      text = "STATUS KEAMANAN PERANGKAT"
+                      textSize = 11f
+                      setTextColor(Color.parseColor("#64748B"))
+                      setTypeface(null, Typeface.BOLD)
+                  }
+                  tvSecurityStatus = TextView(this).apply {
+                      text = "Memeriksa status keamanan perangkat..."
+                      textSize = 13f
+                      setTextColor(Color.parseColor("#065F46"))
+                      setPadding(0, 10, 0, 0)
+                  }
+                  statusCard.addView(tvStatusHeader)
+                  statusCard.addView(tvSecurityStatus)
+                  container.addView(statusCard)
+
+                  val serverCard = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      background = createRoundedBg("#FFFFFF", 28f)
+                      setPadding(36, 32, 36, 32)
+                      layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = 24 }
+                  }
+                  val tvServerLabel = TextView(this).apply {
+                      text = "Alamat URL / IP Server Ujian"
+                      textSize = 13f
+                      setTextColor(Color.parseColor("#1E293B"))
+                      setTypeface(null, Typeface.BOLD)
+                  }
+                  val presetRow = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = 16 }
+                  }
+                  val btnLocal = Button(this).apply {
+                      text = "Server Lokal WiFi"
+                      textSize = 11f
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = 10 }
+                      setOnClickListener { etServerUrl.setText(DEFAULT_LOCAL_URL) }
+                  }
+                  val btnOnline = Button(this).apply {
+                      text = "Server Online"
+                      textSize = 11f
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                      setOnClickListener { etServerUrl.setText(DEFAULT_ONLINE_URL) }
+                  }
+                  presetRow.addView(btnLocal)
+                  presetRow.addView(btnOnline)
+
+                  etServerUrl = EditText(this).apply {
+                      setText(DEFAULT_LOCAL_URL)
+                      hint = "http://192.168.1.100/zyacbt"
+                      textSize = 14f
+                      inputType = InputType.TYPE_TEXT_VARIATION_URI
+                      setPadding(24, 22, 24, 22)
+                      background = createRoundedBg("#F8FAFC", 18f, "#CBD5E1")
+                      layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = 16 }
+                  }
+                  val btnScanQr = Button(this).apply {
+                      text = "SCAN QR CODE UJIAN"
+                      textSize = 12f
+                      setTextColor(Color.WHITE)
+                      setTypeface(null, Typeface.BOLD)
+                      background = createRoundedBg("#D97706", 18f)
+                      layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = 16 }
+                      setOnClickListener { startQrCodeScanner() }
+                  }
+                  serverCard.addView(tvServerLabel)
+                  serverCard.addView(presetRow)
+                  serverCard.addView(etServerUrl)
+                  serverCard.addView(btnScanQr)
+                  container.addView(serverCard)
+
+                  val btnStartExam = Button(this).apply {
+                      text = "MULAI UJIAN"
+                      textSize = 15f
+                      setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.WHITE)
+                      background = createRoundedBg("#047857", 24f)
+                      setPadding(32, 32, 32, 32)
+                      layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = 32 }
+                      setOnClickListener { enterExamRoom() }
+                  }
+                  container.addView(btnStartExam)
+                  scrollView.addView(container)
+                  return scrollView
+              }
+
+              @SuppressLint("SetJavaScriptEnabled")
+              private fun buildExamRoomView(): LinearLayout {
+                  val layout = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT)
+                  }
+                  val topBar = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setBackgroundColor(Color.parseColor("#064E3B"))
+                      setPadding(28, 18, 28, 18)
+                  }
+                  val tvLockBadge = TextView(this).apply {
+                      text = "TERKUNCI (LOCK TASK) • MTsN 1 Tanjabtim"
+                      textSize = 12f
+                      setTextColor(Color.parseColor("#A7F3D0"))
+                      setTypeface(null, Typeface.BOLD)
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                  }
+                  val btnRefresh = Button(this).apply {
+                      text = "Reload"
+                      textSize = 11f
+                      setOnClickListener { webView.reload() }
+                  }
+                  val btnExit = Button(this).apply {
+                      text = "KELUAR"
+                      textSize = 11f
+                      setTypeface(null, Typeface.BOLD)
+                      setTextColor(Color.WHITE)
+                      setBackgroundColor(Color.parseColor("#DC2626"))
+                      layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = 14 }
+                      setOnClickListener { showExitDialog() }
+                  }
+                  topBar.addView(tvLockBadge)
+                  topBar.addView(btnRefresh)
+                  topBar.addView(btnExit)
+
+                  webView = WebView(this).apply {
+                      layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+                      settings.apply {
+                          javaScriptEnabled = true
+                          domStorageEnabled = true
+                          databaseEnabled = true
+                          cacheMode = WebSettings.LOAD_NO_CACHE
+                          useWideViewPort = true
+                          loadWithOverviewMode = true
+                          setSupportZoom(true)
+                          builtInZoomControls = true
+                          displayZoomControls = false
+                      }
+                      webViewClient = object : WebViewClient() {
+                          override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = false
+                      }
+                  }
+                  layout.addView(topBar)
+                  layout.addView(webView)
+                  return layout
+              }
+
+              private fun startQrCodeScanner() {
+                  val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+                  val scanner = GmsBarcodeScanning.getClient(this, options)
+                  scanner.startScan()
+                      .addOnSuccessListener { barcode ->
+                          val scannedUrl = barcode.rawValue ?: ""
+                          if (scannedUrl.startsWith("http://") || scannedUrl.startsWith("https://")) {
+                              etServerUrl.setText(scannedUrl)
+                              Toast.makeText(this, "QR Code berhasil dipindai!", Toast.LENGTH_SHORT).show()
+                          } else {
+                              Toast.makeText(this, "QR Code tidak memuat URL ujian yang valid.", Toast.LENGTH_SHORT).show()
+                          }
+                      }
+                      .addOnFailureListener {
+                          Toast.makeText(this, "Pemindaian dibatalkan atau layanan kamera belum siap.", Toast.LENGTH_SHORT).show()
+                      }
+              }
+
+              private fun enterExamRoom() {
+                  val targetUrl = etServerUrl.text.toString().trim()
+                  if (!targetUrl.startsWith("http://") && !targetUrl.startsWith("https://")) {
+                      Toast.makeText(this, "Alamat URL harus diawali http:// atau https://", Toast.LENGTH_SHORT).show()
+                      return
+                  }
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInMultiWindowMode) {
+                      Toast.makeText(this, "Nonaktifkan mode Split-Screen sebelum memulai ujian!", Toast.LENGTH_LONG).show()
+                      return
+                  }
+                  homePortalLayout.visibility = View.GONE
+                  examRoomLayout.visibility = View.VISIBLE
+                  webView.loadUrl(targetUrl)
+                  startLockMode()
+              }
+
+              private fun updateDeviceSecurityStatus() {
+                  val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                  val isOnline = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                      val net = cm.activeNetwork
+                      val caps = cm.getNetworkCapabilities(net)
+                      caps != null && (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR))
+                  } else {
+                      @Suppress("DEPRECATION")
+                      cm.activeNetworkInfo?.isConnected == true
+                  }
+                  val splitStatus = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInMultiWindowMode) "Terdeteksi Aktif (Harap Matikan!)" else "Aman"
+                  val netLabel = if (isOnline) "Terhubung" else "Terputus"
+                  tvSecurityStatus.text = "• Deteksi Split-Screen / Floating: $splitStatus\n• Blokir Screenshot & Rekam Layar: Aktif\n• Mode Kunci Layar (Lock Task): Siap ($netLabel)"
+              }
+
+              private fun startLockMode() {
+                  try {
+                      val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                          if (am.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_NONE) startLockTask()
+                      } else {
+                          @Suppress("DEPRECATION")
+                          if (!am.isInLockTaskMode) startLockTask()
+                      }
+                  } catch (e: Exception) { e.printStackTrace() }
+              }
+
+              private fun showExitDialog() {
+                  val inputPin = EditText(this).apply {
+                      hint = "Masukkan PIN Pengawas"
+                      inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+                      gravity = Gravity.CENTER
+                  }
+                  AlertDialog.Builder(this)
+                      .setTitle("Konfirmasi Keluar Ujian")
+                      .setMessage("Masukkan PIN Pengawas Ruang untuk kembali ke Beranda Portal:")
+                      .setView(inputPin)
+                      .setCancelable(false)
+                      .setPositiveButton("Buka Kunci") { _, _ ->
+                          if (inputPin.text.toString() == EXIT_PIN) {
+                              try { stopLockTask() } catch (e: Exception) { e.printStackTrace() }
+                              webView.loadUrl("about:blank")
+                              examRoomLayout.visibility = View.GONE
+                              homePortalLayout.visibility = View.VISIBLE
+                          } else {
+                              Toast.makeText(this, "PIN Pengawas Salah!", Toast.LENGTH_SHORT).show()
+                          }
+                      }
+                      .setNegativeButton("Batal", null)
+                      .show()
+              }
+
+              private fun createRoundedBg(hexColor: String, radius: Float, strokeHex: String? = null): GradientDrawable {
+                  return GradientDrawable().apply {
+                      setColor(Color.parseColor(hexColor))
+                      cornerRadius = radius
+                      if (strokeHex != null) setStroke(3, Color.parseColor(strokeHex))
+                  }
+              }
+          }
+          EOF
+
+      - name: 5. Compile Proyek Menjadi File APK
+        run: gradle assembleDebug
+
+      - name: 6. Unggah Hasil app-debug.apk Siap Unduh
+        uses: actions/upload-artifact@v4
+        with:
+          name: ExamBrowser-MTsN1-Tanjabtim-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
